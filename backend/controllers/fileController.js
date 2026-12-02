@@ -163,45 +163,6 @@ exports.getFile = async (req, res) => {
        }
    }
 };
-// Get video by ID
-
-exports.getVideo = async (req, res) => {
-    const  fileId  = req.params.fileId;
-    const file = await File.findOne({ where: { id: fileId } });
-    const filePath = path.join(__dirname, '..', 'uploads', file.folder_id.toString(), file.name);    
-    const fileName = path.basename(filePath);
-    const stat = fs.statSync(filePath);
-    const fileSize = stat.size;
-    const range = req.headers.range;
-    const contentType = mime.lookup(filePath);
-    const baseHead = {
-        'Content-Disposition': `filename=${fileName}`,
-        'Content-Type': contentType,
-    };
-
-    if (range) {
-        const parts = range.replace(/bytes=/, "").split("-");
-        const start = parseInt(parts[0], 10);
-        const end = parts[1] ? parseInt(parts[1], 10) : fileSize-1;
-        const chunksize = (end-start)+1;
-        const file = fs.createReadStream(filePath, {start, end});
-        const head = {
-            'Content-Range': `bytes ${start}-${end}/${fileSize}`,
-            'Accept-Ranges': 'bytes',
-            'Content-Length': chunksize,
-            ...baseHead,
-        };
-        res.writeHead(206, head);
-        file.pipe(res);
-    } else {
-        const head = {
-            'Content-Length': fileSize,
-            ...baseHead,
-        };
-        res.writeHead(200, head);
-        fs.createReadStream(filePath).pipe(res);
-    }
-};
 // Configure multer for file storage
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
